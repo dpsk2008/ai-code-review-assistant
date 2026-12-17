@@ -4,6 +4,14 @@ A Python-based code review application that combines **AST-based static analysis
 
 Built with Python, FastAPI, JavaScript, HTML, CSS, and Ollama, the application provides an interactive interface for reviewing Python code without executing the submitted code.
 
+## Screenshots
+
+| Python editor | GitHub repository scan |
+| --- | --- |
+| [![Editor showing warnings for a mutable default argument and a comparison with None](docs/screenshots/editor.png)](docs/screenshots/editor.png) | [![Partial scan of this repository showing four findings grouped by file](docs/screenshots/repository.png)](docs/screenshots/repository.png) |
+
+Select either screenshot to view it at full size.
+
 ## Features
 
 ### 1. Python Static Analysis
