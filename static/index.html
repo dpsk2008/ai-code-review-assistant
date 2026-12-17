@@ -39,6 +39,7 @@
 
             <div class="editor-toolbar">
                 <div class="file-actions">
+                    <button id="sample" type="button" class="secondary-button">Try Sample Code</button>
                     <input type="file" id="file-input" accept=".py" hidden>
 
                     <button
@@ -84,7 +85,7 @@
                     Review Code
                 </button>
 
-                <button id="ai-review-button" type="button">
+                <button id="ai-review-button" disabled type="button">
                     Review with AI
                 </button>
             </div>
@@ -114,10 +115,10 @@
             <div class="section-header">
                 <div>
                     <h2 id="ai-results-heading">AI Code Review</h2>
-                    <p>Contextual feedback powered by a local AI model.</p>
+                    <p>Only submit code you can share. Remove secrets first.</p>
                 </div>
 
-                <span class="language-label">Qwen2.5-Coder</span>
+                <span id="provider" class="language-label">Checking availability</span>
             </div>
 
             <p

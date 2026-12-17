@@ -5,7 +5,7 @@ from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -17,6 +17,7 @@ from review_assistant.github_review import (
     GitHubReviewError,
     review_repository,
 )
+from review_assistant.hosted import cloud_review, limits, provider
 from review_assistant.rules import analyze_source
 
 
@@ -28,7 +29,7 @@ app = FastAPI(
     title="AI Code Review Assistant",
     description=(
         "Review Python code using static analysis, "
-        "a locally running AI model, and public GitHub repositories."
+        "optional AI feedback, and public GitHub repositories."
     ),
     version="1.0.0",
 )
@@ -40,8 +41,30 @@ app.mount(
 )
 
 
+@app.get("/config")
+def config():
+    return {"provider": provider()}
+
+
+@app.middleware("http")
+async def throttle(request, call_next):
+    budget = limits.get(request.url.path.rstrip("/"))
+    if request.method == "POST" and budget:
+        if not budget.allow():
+            return JSONResponse({"detail": "Demo limit reached. Retry in a minute."},
+                                status_code=429, headers={"Retry-After": "60"})
+        size = request.headers.get("content-length", "")
+        if not size.isdigit() or len(size) > 8 or int(size) > 512 * 1024:
+            return JSONResponse({"detail": "Invalid or oversized request."}, status_code=413)
+    return await call_next(request)
+
+
 class ReviewRequest(BaseModel):
     code: str
+
+
+class AIRequest(ReviewRequest):
+    allow_cloud: bool = False
 
 
 class GitHubReviewRequest(BaseModel):
@@ -116,10 +139,17 @@ def review_code(request: ReviewRequest):
 
 
 @app.post("/review/ai")
-def review_code_with_ai(request: ReviewRequest):
-    """Analyze Python code using local Ollama AI."""
+def review_code_with_ai(request: AIRequest):
+    """Analyze Python code using the configured provider."""
 
     validate_code(request.code)
+
+    if provider() == "disabled":
+        raise HTTPException(503, "AI review is disabled on this demo.")
+    if provider() == "Groq":
+        if not request.allow_cloud:
+            raise HTTPException(403, "Please confirm sharing this code with Groq.")
+        return {"ai_review": cloud_review(request.code)}
 
     try:
         ai_response = review_with_ai(

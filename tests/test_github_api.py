@@ -11,6 +11,7 @@ from review_assistant.github_review import GitHubReviewError
 class GitHubAPITests(unittest.TestCase):
 
     def setUp(self):
+        self.enterContext(patch("api.limits", {}))
         self.client = TestClient(app)
         self.addCleanup(self.client.close)
 

@@ -11,6 +11,8 @@ from review_assistant.ai_review import AIReviewError
 
 class AIReviewAPITests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch("api.limits", {}))
+        self.enterContext(patch("api.provider", return_value="Ollama"))
         self.client = TestClient(app)
         self.addCleanup(self.client.close)
 

@@ -21,7 +21,7 @@ const clearButton = document.getElementById("clear-button");
 const fileName = document.getElementById("file-name");
 const fileMessage = document.getElementById("file-message");
 
-const MAX_FILE_SIZE = 1024 * 1024;
+const MAX_FILE_SIZE = 64 * 1024;
 
 const ruleTitles = {
     PY001: "Potential IndexError",
@@ -124,7 +124,9 @@ function resetReview(message) {
 function resetAIReview(message) {
     aiReviewText.textContent = "";
     aiReviewOutput.hidden = true;
-    aiStatusMessage.textContent = message;
+    aiStatusMessage.textContent = aiReviewButton.textContent === "AI unavailable"
+        ? "AI is offline. Use Review Code for static analysis."
+        : message;
     aiStatusMessage.classList.remove("error");
 }
 
@@ -227,7 +229,7 @@ fileInput.addEventListener("change", async () => {
 
     if (file.size > MAX_FILE_SIZE) {
         showFileMessage(
-            "File size must not exceed 1 MB.",
+            "File size must not exceed 64 KB.",
             true
         );
         return;
@@ -284,6 +286,26 @@ fileInput.addEventListener("change", async () => {
             );
         }
     }
+});
+
+document.getElementById("sample").addEventListener("click", () => {
+    if (reviewButton.disabled) return;
+    if (codeInput.value.trim() && !confirm("Replace your code with the sample?")) return;
+    fileInput.value = "";
+    fileName.textContent = "sample.py";
+    codeInput.value = `def add_task(title, tasks=[]):
+    tasks.append(title)
+    return tasks
+
+
+def display_name(user):
+    if user == None:
+        return "Guest"
+    return user.name`;
+    codeInput.scrollTop = codeInput.scrollLeft = 0;
+    showFileMessage("");
+    handleCodeChange();
+    reviewButton.click();
 });
 
 /* Clear Editor */
@@ -634,6 +656,19 @@ function formatAIReview(review) {
 }
 
 /* AI Code Review */
+let cloud = false;
+const providerLabel = document.getElementById("provider");
+fetch("/config").then(getAPIResponse).then(({provider}) => {
+    if (!["Groq", "Ollama"].includes(provider)) throw new Error();
+    cloud = provider === "Groq";
+    providerLabel.textContent = cloud ? "Groq · 4 KB max" : "Local Ollama";
+    aiReviewButton.disabled = false;
+    if (cloud) aiReviewButton.textContent = "Review with Groq";
+}).catch(() => {
+    providerLabel.textContent = "Offline";
+    aiReviewButton.textContent = "AI unavailable";
+    aiStatusMessage.textContent = "Use Review Code for static analysis.";
+});
 
 aiReviewButton.addEventListener("click", async () => {
     const code = codeInput.value;
@@ -649,15 +684,20 @@ aiReviewButton.addEventListener("click", async () => {
 
     if (new Blob([code]).size > MAX_FILE_SIZE) {
         aiStatusMessage.textContent =
-            "AI review is limited to 1 MB of Python code.";
+            "AI review is limited to 64 KB of Python code.";
         return;
     }
 
+    if (cloud && new Blob([code]).size > 4096) {
+        aiStatusMessage.textContent = "Cloud review accepts up to 4 KB.";
+        return;
+    }
+    if (cloud && !confirm("Send this code to Groq for AI review? Remove secrets and private code first.")) return;
     aiReviewButton.disabled = true;
     aiReviewButton.textContent = "Reviewing with AI...";
 
     aiStatusMessage.textContent =
-        "The local AI model is analyzing your code.";
+        "The AI model is analyzing your code.";
 
     try {
         const response = await fetch("/review/ai", {
@@ -665,7 +705,7 @@ aiReviewButton.addEventListener("click", async () => {
             headers: {
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify({ code })
+            body: JSON.stringify({ code, allow_cloud: cloud })
         });
 
         const result = await getAPIResponse(response);
@@ -712,7 +752,7 @@ aiReviewOutput.hidden = false;
 
     } finally {
         aiReviewButton.disabled = false;
-        aiReviewButton.textContent = "Review with AI";
+        aiReviewButton.textContent = cloud ? "Review with Groq" : "Review with AI";
     }
 });
 

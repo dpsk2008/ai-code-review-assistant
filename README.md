@@ -12,6 +12,27 @@ Built with Python, FastAPI, JavaScript, HTML, CSS, and Ollama, the application p
 
 Select either screenshot to view it at full size.
 
+## Public demo
+
+Choose **Try Sample Code** to run static analysis immediately. The sample
+contains a mutable default argument and an incorrect comparison with None.
+Only submit non-sensitive code. The server receives submitted snippets.
+
+Deploy with the free web service in [render.yaml](render.yaml). For manual
+setup use Python 3.12, `pip install -r requirements.txt` and
+`uvicorn api:app --host 0.0.0.0 --port $PORT --workers 1`.
+
+On Render, AI is off until you set a server-side `GROQ_API_KEY` from
+a [Groq Free account](https://console.groq.com/keys). Never commit a key.
+When configured, AI review requires confirmation and sends up to 4 KB of
+code to Groq (openai/gpt-oss-20b). API clients must set `allow_cloud` to true.
+Without a key, local development uses Ollama.
+
+The single process shares rolling limits across visitors. Each minute allows
+60 static requests, 4 repository scans and 3 AI requests. Cloud review also
+allows 30 attempts per rolling 24 hours. Limits reset on restart and provider
+quotas still apply. Keep the provider account on its free plan.
+
 ## Features
 
 ### 1. Python Static Analysis
@@ -103,7 +124,7 @@ The project uses Python's `unittest` framework.
 
 Tests cover static-analysis rules, diff parsing, FastAPI endpoints, AI response handling with mocks, GitHub URL validation, repository scanning, and error handling.
 
-**Latest local verification: 71 automated tests passing.**
+**Latest local verification: 77 automated tests passing.**
 
 GitHub Actions runs automated tests as part of the continuous integration workflow.
 
@@ -271,7 +292,7 @@ Submit Python code to:
 
 `POST /review/ai`
 
-The application sends the submitted code to the locally running Ollama model and returns AI-generated feedback.
+By default the local application sends submitted code to Ollama and returns AI-generated feedback.
 
 AI suggestions can be inaccurate and should be independently reviewed.
 
@@ -286,7 +307,7 @@ PYTHONPATH=src python -m unittest discover -s tests -v
 Latest locally verified result:
 
 ```text
-Ran 71 tests
+Ran 77 tests
 
 OK
 ```
@@ -315,7 +336,7 @@ For repository reviews, the application retrieves eligible Python files from Git
 - Static analysis supports Python only.
 - Eight AST rules are currently implemented.
 - Static-analysis findings are potential issues, not proof of bugs.
-- AI review requires Ollama to be running locally.
+- Local AI review requires Ollama. Cloud review requires a Groq key.
 - AI-generated recommendations may be incorrect.
 - Repository scans are limited to 10 eligible Python files.
 - GitHub scanning currently supports accessible public repositories.
