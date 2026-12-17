@@ -71,7 +71,7 @@ The model runs locally through Ollama. It is a pretrained model, not a custom-tr
 
 ### 3. GitHub Repository Review
 
-Supports read-only static analysis of public GitHub repositories through the GitHub REST API.
+Supports read-only static analysis of public GitHub repositories through the GitHub REST API. On HTTP 403 or 429, the scanner tries the public default-branch ZIP (up to 8 MB). It reads selected files in memory without extracting the archive to disk.
 
 Features include:
 
@@ -124,7 +124,7 @@ The project uses Python's `unittest` framework.
 
 Tests cover static-analysis rules, diff parsing, FastAPI endpoints, AI response handling with mocks, GitHub URL validation, repository scanning, and error handling.
 
-**Latest local verification: 77 automated tests passing.**
+**Latest local verification: 81 automated tests passing.**
 
 GitHub Actions runs automated tests as part of the continuous integration workflow.
 
@@ -307,7 +307,7 @@ PYTHONPATH=src python -m unittest discover -s tests -v
 Latest locally verified result:
 
 ```text
-Ran 77 tests
+Ran 81 tests
 
 OK
 ```
